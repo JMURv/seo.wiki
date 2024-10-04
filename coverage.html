@@ -1,0 +1,1746 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>ctrl: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/JMURv/seo/internal/ctrl/ctrl.go (100.0%)</option>
+				
+				<option value="file1">github.com/JMURv/seo/internal/ctrl/page_ctrl.go (100.0%)</option>
+				
+				<option value="file2">github.com/JMURv/seo/internal/ctrl/seo_ctrl.go (100.0%)</option>
+				
+				<option value="file3">github.com/JMURv/seo/internal/hdl/grpc/grpc.go (31.2%)</option>
+				
+				<option value="file4">github.com/JMURv/seo/internal/hdl/grpc/page_hdl.go (100.0%)</option>
+				
+				<option value="file5">github.com/JMURv/seo/internal/hdl/grpc/seo_hdl.go (100.0%)</option>
+				
+				<option value="file6">github.com/JMURv/seo/internal/hdl/http/http.go (7.1%)</option>
+				
+				<option value="file7">github.com/JMURv/seo/internal/hdl/http/page_hdl.go (91.8%)</option>
+				
+				<option value="file8">github.com/JMURv/seo/internal/hdl/http/seo_hdl.go (91.7%)</option>
+				
+				<option value="file9">github.com/JMURv/seo/internal/repo/db/db.go (0.0%)</option>
+				
+				<option value="file10">github.com/JMURv/seo/internal/repo/db/db_utils.go (0.0%)</option>
+				
+				<option value="file11">github.com/JMURv/seo/internal/repo/db/page.go (96.5%)</option>
+				
+				<option value="file12">github.com/JMURv/seo/internal/repo/db/seo.go (93.2%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package ctrl
+
+import (
+        "context"
+        "github.com/JMURv/seo/internal/dto"
+        md "github.com/JMURv/seo/internal/models"
+        "io"
+        "time"
+)
+
+type AppRepo interface {
+        GetSEO(ctx context.Context, name, pk string) (*md.SEO, error)
+        CreateSEO(ctx context.Context, req *md.SEO) (string, string, error)
+        UpdateSEO(ctx context.Context, req *md.SEO) error
+        DeleteSEO(ctx context.Context, name, pk string) error
+
+        ListPages(ctx context.Context) ([]*md.Page, error)
+        GetPage(ctx context.Context, slug string) (*md.Page, error)
+        CreatePage(ctx context.Context, req *md.Page) (string, error)
+        UpdatePage(ctx context.Context, slug string, req *md.Page) error
+        DeletePage(ctx context.Context, slug string) error
+}
+
+type AppCtrl interface {
+        GetSEO(ctx context.Context, name, pk string) (*md.SEO, error)
+        CreateSEO(ctx context.Context, req *md.SEO) (*dto.CreateSEOResponse, error)
+        UpdateSEO(ctx context.Context, req *md.SEO) error
+        DeleteSEO(ctx context.Context, name, pk string) error
+
+        ListPages(ctx context.Context) ([]*md.Page, error)
+        GetPage(ctx context.Context, slug string) (*md.Page, error)
+        CreatePage(ctx context.Context, req *md.Page) (*dto.CreatePageResponse, error)
+        UpdatePage(ctx context.Context, slug string, req *md.Page) error
+        DeletePage(ctx context.Context, slug string) error
+}
+
+type CacheService interface {
+        io.Closer
+        GetToStruct(ctx context.Context, key string, dest any) error
+        Set(ctx context.Context, t time.Duration, key string, val any)
+        Delete(ctx context.Context, key string)
+        InvalidateKeysByPattern(ctx context.Context, pattern string)
+}
+
+type Controller struct {
+        repo  AppRepo
+        cache CacheService
+}
+
+func New(repo AppRepo, cache CacheService) *Controller <span class="cov8" title="1">{
+        return &amp;Controller{
+                repo:  repo,
+                cache: cache,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package ctrl
+
+import (
+        "context"
+        "encoding/json"
+        "errors"
+        "fmt"
+        "github.com/JMURv/seo/internal/config"
+        "github.com/JMURv/seo/internal/dto"
+        "github.com/JMURv/seo/internal/models"
+        "github.com/JMURv/seo/internal/repo"
+        ot "github.com/opentracing/opentracing-go"
+        "go.uber.org/zap"
+)
+
+const pageKey = "page:%v"
+
+func (c *Controller) ListPages(ctx context.Context) ([]*models.Page, error) <span class="cov8" title="1">{
+        const op = "page.ListPages.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res, err := c.repo.ListPages(ctx)
+        if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.Error(err),
+                )
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (c *Controller) GetPage(ctx context.Context, slug string) (*models.Page, error) <span class="cov8" title="1">{
+        const op = "page.GetPage.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        cached := &amp;models.Page{}
+        key := fmt.Sprintf(pageKey, slug)
+        if err := c.cache.GetToStruct(ctx, key, cached); err == nil </span><span class="cov8" title="1">{
+                return cached, nil
+        }</span>
+
+        <span class="cov8" title="1">res, err := c.repo.GetPage(ctx, slug)
+        if err != nil &amp;&amp; errors.Is(err, repo.ErrNotFound) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrNotFound.Error(),
+                        zap.String("op", op),
+                        zap.String("slug", slug),
+                        zap.Error(err),
+                )
+                return nil, ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.String("slug", slug),
+                        zap.Error(err),
+                )
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">if bytes, err := json.Marshal(res); err == nil </span><span class="cov8" title="1">{
+                c.cache.Set(ctx, config.DefaultCacheTime, key, bytes)
+        }</span>
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (c *Controller) CreatePage(ctx context.Context, req *models.Page) (*dto.CreatePageResponse, error) <span class="cov8" title="1">{
+        const op = "page.CreatePage.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res, err := c.repo.CreatePage(ctx, req)
+        if err != nil &amp;&amp; errors.Is(err, repo.ErrAlreadyExists) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrAlreadyExists.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return nil, ErrAlreadyExists
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;dto.CreatePageResponse{
+                Slug: res,
+        }, nil</span>
+}
+
+func (c *Controller) UpdatePage(ctx context.Context, slug string, req *models.Page) error <span class="cov8" title="1">{
+        const op = "page.UpdatePage.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        err := c.repo.UpdatePage(ctx, slug, req)
+        if err != nil &amp;&amp; errors.Is(err, repo.ErrNotFound) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrNotFound.Error(),
+                        zap.String("op", op),
+                        zap.String("slug", slug), zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.String("slug", slug), zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return err
+        }</span>
+
+        <span class="cov8" title="1">c.cache.Delete(ctx, fmt.Sprintf(pageKey, slug))
+        return nil</span>
+}
+
+func (c *Controller) DeletePage(ctx context.Context, slug string) error <span class="cov8" title="1">{
+        const op = "page.DeletePage.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        err := c.repo.DeletePage(ctx, slug)
+        if err != nil &amp;&amp; errors.Is(err, repo.ErrNotFound) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrNotFound.Error(),
+                        zap.String("op", op),
+                        zap.String("slug", slug),
+                        zap.Error(err),
+                )
+                return ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.String("slug", slug),
+                        zap.Error(err),
+                )
+                return err
+        }</span>
+
+        <span class="cov8" title="1">c.cache.Delete(ctx, fmt.Sprintf(pageKey, slug))
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package ctrl
+
+import (
+        "context"
+        "encoding/json"
+        "errors"
+        "fmt"
+        "github.com/JMURv/seo/internal/config"
+        "github.com/JMURv/seo/internal/dto"
+        md "github.com/JMURv/seo/internal/models"
+        "github.com/JMURv/seo/internal/repo"
+        ot "github.com/opentracing/opentracing-go"
+        "go.uber.org/zap"
+)
+
+const SEOKey = "SEO:%v:%v"
+
+func (c *Controller) GetSEO(ctx context.Context, name, pk string) (*md.SEO, error) <span class="cov8" title="1">{
+        const op = "seo.GetSEO.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        cached := &amp;md.SEO{}
+        key := fmt.Sprintf(SEOKey, name, pk)
+        if err := c.cache.GetToStruct(ctx, key, cached); err == nil </span><span class="cov8" title="1">{
+                return cached, nil
+        }</span>
+
+        <span class="cov8" title="1">res, err := c.repo.GetSEO(ctx, name, pk)
+        if err != nil &amp;&amp; errors.Is(err, repo.ErrNotFound) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrNotFound.Error(),
+                        zap.String("op", op),
+                        zap.String("name", name), zap.String("pk", pk),
+                        zap.Error(err),
+                )
+                return nil, ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.String("name", name), zap.String("pk", pk),
+                        zap.Error(err),
+                )
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">if bytes, err := json.Marshal(res); err == nil </span><span class="cov8" title="1">{
+                c.cache.Set(ctx, config.DefaultCacheTime, key, bytes)
+        }</span>
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (c *Controller) CreateSEO(ctx context.Context, req *md.SEO) (*dto.CreateSEOResponse, error) <span class="cov8" title="1">{
+        const op = "seo.CreateSEO.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        name, pk, err := c.repo.CreateSEO(ctx, req)
+        if err != nil &amp;&amp; errors.Is(err, repo.ErrAlreadyExists) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrAlreadyExists.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return nil, ErrAlreadyExists
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return &amp;dto.CreateSEOResponse{
+                Name: name,
+                PK:   pk,
+        }, nil</span>
+}
+
+func (c *Controller) UpdateSEO(ctx context.Context, req *md.SEO) error <span class="cov8" title="1">{
+        const op = "seo.UpdateSEO.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        err := c.repo.UpdateSEO(ctx, req)
+        if err != nil &amp;&amp; errors.Is(err, repo.ErrNotFound) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrNotFound.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                return err
+        }</span>
+
+        <span class="cov8" title="1">c.cache.Delete(ctx, fmt.Sprintf(SEOKey, req.OBJName, req.OBJPK))
+        return nil</span>
+}
+
+func (c *Controller) DeleteSEO(ctx context.Context, name, pk string) error <span class="cov8" title="1">{
+        const op = "seo.DeleteSEO.ctrl"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        key := fmt.Sprintf(SEOKey, name, pk)
+        if err := c.repo.DeleteSEO(ctx, name, pk); err != nil &amp;&amp; errors.Is(err, repo.ErrNotFound) </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrNotFound.Error(),
+                        zap.String("op", op),
+                        zap.String("name", name), zap.String("pk", pk),
+                        zap.Error(err),
+                )
+                return ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                zap.L().Debug(
+                        ErrInternal.Error(),
+                        zap.String("op", op),
+                        zap.String("name", name), zap.String("pk", pk),
+                        zap.Error(err),
+                )
+                return err
+        }</span>
+
+        <span class="cov8" title="1">c.cache.Delete(ctx, key)
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package grpc
+
+import (
+        "errors"
+        "fmt"
+        "github.com/JMURv/seo/api/grpc/v1/gen"
+        "github.com/JMURv/seo/internal/ctrl"
+        "github.com/JMURv/seo/internal/ctrl/sso"
+        "github.com/JMURv/seo/internal/hdl/grpc/interceptors"
+        metrics "github.com/JMURv/seo/internal/observability/metrics/prometheus"
+        pm "github.com/grpc-ecosystem/go-grpc-middleware/providers/prometheus"
+        "go.uber.org/zap"
+        "google.golang.org/grpc"
+        "google.golang.org/grpc/health"
+        "google.golang.org/grpc/health/grpc_health_v1"
+        "google.golang.org/grpc/reflection"
+        "net"
+)
+
+type Handler struct {
+        gen.SEOServer
+        gen.PageServer
+        srv  *grpc.Server
+        hsrv *health.Server
+        ctrl ctrl.AppCtrl
+}
+
+func New(name string, ctrl ctrl.AppCtrl, sso sso.SSOSvc) *Handler <span class="cov8" title="1">{
+        srv := grpc.NewServer(
+                grpc.ChainUnaryInterceptor(
+                        interceptors.AuthUnaryInterceptor(sso),
+                        metrics.SrvMetrics.UnaryServerInterceptor(
+                                pm.WithExemplarFromContext(metrics.Exemplar),
+                        ),
+                ),
+                grpc.ChainStreamInterceptor(
+                        metrics.SrvMetrics.StreamServerInterceptor(
+                                pm.WithExemplarFromContext(metrics.Exemplar),
+                        ),
+                ),
+        )
+
+        reflection.Register(srv)
+        hsrv := health.NewServer()
+        hsrv.SetServingStatus(name, grpc_health_v1.HealthCheckResponse_SERVING)
+        return &amp;Handler{
+                ctrl: ctrl,
+                srv:  srv,
+                hsrv: hsrv,
+        }
+}</span>
+
+func (h *Handler) Start(port int) <span class="cov0" title="0">{
+        gen.RegisterSEOServer(h.srv, h)
+        gen.RegisterPageServer(h.srv, h)
+        grpc_health_v1.RegisterHealthServer(h.srv, h.hsrv)
+
+        lis, err := net.Listen("tcp", fmt.Sprintf(":%v", port))
+        if err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("failed to listen", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">zap.L().Info(
+                "Starting GRPC server",
+                zap.String("addr", lis.Addr().String()),
+        )
+        if err = h.srv.Serve(lis); err != nil &amp;&amp; !errors.Is(err, grpc.ErrServerStopped) </span><span class="cov0" title="0">{
+                zap.L().Fatal("failed to serve", zap.Error(err))
+        }</span>
+}
+
+func (h *Handler) Close() error <span class="cov0" title="0">{
+        h.srv.GracefulStop()
+        return nil
+}</span>
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package grpc
+
+import (
+        "context"
+        "errors"
+        pb "github.com/JMURv/seo/api/grpc/v1/gen"
+        ctrl "github.com/JMURv/seo/internal/ctrl"
+        hdl "github.com/JMURv/seo/internal/hdl"
+        "github.com/JMURv/seo/internal/hdl/validation"
+        utils "github.com/JMURv/seo/internal/models/mapper"
+        metrics "github.com/JMURv/seo/internal/observability/metrics/prometheus"
+        ot "github.com/opentracing/opentracing-go"
+        "google.golang.org/grpc/codes"
+        "google.golang.org/grpc/status"
+        "time"
+)
+
+func (h *Handler) ListPages(ctx context.Context, req *pb.EmptySEO) (*pb.ListPageRes, error) <span class="cov8" title="1">{
+        const op = "page.ListPages.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">if req == nil </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.ListPages(ctx)
+        if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return &amp;pb.ListPageRes{
+                Pages: utils.PagesToProto(res),
+        }, nil</span>
+}
+
+func (h *Handler) GetPage(ctx context.Context, req *pb.SlugSEO) (*pb.PageMsg, error) <span class="cov8" title="1">{
+        const op = "page.GetPage.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">if req == nil || req.Slug == "" </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.GetPage(ctx, req.Slug)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return utils.PageToProto(res), nil</span>
+}
+
+func (h *Handler) CreatePage(ctx context.Context, req *pb.PageMsg) (*pb.SlugSEO, error) <span class="cov8" title="1">{
+        const op = "page.CreatePage.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">if req == nil </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">obj := utils.ProtoToPage(req)
+        if err := validation.ValidatePage(obj); err != nil </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, err.Error())
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.CreatePage(ctx, obj)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return &amp;pb.SlugSEO{
+                Slug: res.Slug,
+        }, nil</span>
+}
+
+func (h *Handler) UpdatePage(ctx context.Context, req *pb.PageWithSlugMsg) (*pb.EmptySEO, error) <span class="cov8" title="1">{
+        const op = "page.UpdatePage.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">if req == nil || req.Slug == "" || req.Page == nil </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">obj := utils.ProtoToPage(req.Page)
+        if err := validation.ValidatePage(obj); err != nil </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, err.Error())
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.UpdatePage(ctx, req.Slug, obj)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return &amp;pb.EmptySEO{}, nil</span>
+}
+
+func (h *Handler) DeletePage(ctx context.Context, req *pb.SlugSEO) (*pb.EmptySEO, error) <span class="cov8" title="1">{
+        const op = "page.DeletePage.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">if req == nil || req.Slug == "" </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.DeletePage(ctx, req.Slug)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return &amp;pb.EmptySEO{}, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package grpc
+
+import (
+        "context"
+        "errors"
+        pb "github.com/JMURv/seo/api/grpc/v1/gen"
+        ctrl "github.com/JMURv/seo/internal/ctrl"
+        hdl "github.com/JMURv/seo/internal/hdl"
+        "github.com/JMURv/seo/internal/hdl/validation"
+        utils "github.com/JMURv/seo/internal/models/mapper"
+        metrics "github.com/JMURv/seo/internal/observability/metrics/prometheus"
+        ot "github.com/opentracing/opentracing-go"
+        "google.golang.org/grpc/codes"
+        "google.golang.org/grpc/status"
+        "time"
+)
+
+func (h *Handler) GetSEO(ctx context.Context, req *pb.GetSEOReq) (*pb.SEOMsg, error) <span class="cov8" title="1">{
+        const op = "seo.GetSEO.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">if req == nil || req.Name == "" || req.Pk == "" </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.GetSEO(ctx, req.Name, req.Pk)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return utils.ModelToProto(res), nil</span>
+}
+
+func (h *Handler) CreateSEO(ctx context.Context, req *pb.SEOMsg) (*pb.CreateSEOResponse, error) <span class="cov8" title="1">{
+        const op = "seo.CreateSEO.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">obj := utils.ProtoToModel(req)
+        if err := validation.ValidateSEO(obj); err != nil </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, err.Error())
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.CreateSEO(ctx, obj)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return &amp;pb.CreateSEOResponse{
+                Name: res.Name,
+                Pk:   res.PK,
+        }, nil</span>
+}
+
+func (h *Handler) UpdateSEO(ctx context.Context, req *pb.SEOMsg) (*pb.EmptySEO, error) <span class="cov8" title="1">{
+        const op = "seo.UpdateSEO.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">obj := utils.ProtoToModel(req)
+        if err := validation.ValidateSEO(obj); err != nil </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, err.Error())
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.UpdateSEO(ctx, obj)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return &amp;pb.EmptySEO{}, nil</span>
+}
+
+func (h *Handler) DeleteSEO(ctx context.Context, req *pb.GetSEOReq) (*pb.EmptySEO, error) <span class="cov8" title="1">{
+        const op = "seo.DeleteSEO.hdl"
+        s, c := time.Now(), codes.OK
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), int(c), op)
+        }</span>()
+
+        <span class="cov8" title="1">if req == nil || req.Name == "" || req.Pk == "" </span><span class="cov8" title="1">{
+                c = codes.InvalidArgument
+                return nil, status.Errorf(c, hdl.ErrDecodeRequest.Error())
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.DeleteSEO(ctx, req.Name, req.Pk)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = codes.NotFound
+                return nil, status.Errorf(c, err.Error())
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                span.SetTag("error", true)
+                c = codes.Internal
+                return nil, status.Errorf(c, hdl.ErrInternal.Error())
+        }</span>
+        <span class="cov8" title="1">return &amp;pb.EmptySEO{}, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package http
+
+import (
+        "context"
+        "fmt"
+        "github.com/JMURv/seo/internal/ctrl"
+        "github.com/JMURv/seo/internal/ctrl/sso"
+        mid "github.com/JMURv/seo/internal/hdl/http/middleware"
+        "github.com/JMURv/seo/internal/hdl/http/utils"
+        "go.uber.org/zap"
+        "net/http"
+        "time"
+)
+
+type Handler struct {
+        srv  *http.Server
+        ctrl ctrl.AppCtrl
+        sso  sso.SSOSvc
+}
+
+func New(ctrl ctrl.AppCtrl, sso sso.SSOSvc) *Handler <span class="cov8" title="1">{
+        return &amp;Handler{
+                ctrl: ctrl,
+                sso:  sso,
+        }
+}</span>
+
+func (h *Handler) Start(port int) <span class="cov0" title="0">{
+        mux := http.NewServeMux()
+
+        RegisterSEORoutes(mux, h)
+        RegisterPageRoutes(mux, h)
+        mux.HandleFunc(
+                "/health", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                        utils.SuccessResponse(w, http.StatusOK, "OK")
+                }</span>,
+        )
+
+        <span class="cov0" title="0">handler := mid.Logging(mux)
+        handler = mid.RecoverPanic(handler)
+        h.srv = &amp;http.Server{
+                Handler:      handler,
+                Addr:         fmt.Sprintf(":%v", port),
+                WriteTimeout: 15 * time.Second,
+                ReadTimeout:  15 * time.Second,
+                IdleTimeout:  60 * time.Second,
+        }
+
+        zap.L().Info(
+                fmt.Sprintf(
+                        "Starting HTTP server on %v",
+                        h.srv.Addr,
+                ),
+        )
+        err := h.srv.ListenAndServe()
+        if err != nil &amp;&amp; err != http.ErrServerClosed </span><span class="cov0" title="0">{
+                zap.L().Debug("Server error", zap.Error(err))
+        }</span>
+}
+
+func (h *Handler) Close(ctx context.Context) error <span class="cov0" title="0">{
+        return h.srv.Shutdown(ctx)
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package http
+
+import (
+        "encoding/json"
+        "errors"
+        "github.com/JMURv/seo/internal/ctrl"
+        "github.com/JMURv/seo/internal/hdl"
+        "github.com/JMURv/seo/internal/hdl/http/middleware"
+        "github.com/JMURv/seo/internal/hdl/http/utils"
+        "github.com/JMURv/seo/internal/hdl/validation"
+        md "github.com/JMURv/seo/internal/models"
+        metrics "github.com/JMURv/seo/internal/observability/metrics/prometheus"
+        ot "github.com/opentracing/opentracing-go"
+        "go.uber.org/zap"
+        "net/http"
+        "time"
+)
+
+func RegisterPageRoutes(mux *http.ServeMux, h *Handler) <span class="cov0" title="0">{
+        mux.HandleFunc(
+                "/api/page", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                        switch r.Method </span>{
+                        case http.MethodGet:<span class="cov0" title="0">
+                                h.ListPages(w, r)</span>
+                        case http.MethodPost:<span class="cov0" title="0">
+                                middleware.Apply(h.CreatePage, middleware.Auth(h.sso))(w, r)</span>
+                        default:<span class="cov0" title="0">
+                                utils.ErrResponse(w, http.StatusMethodNotAllowed, ErrMethodNotAllowed)</span>
+                        }
+                },
+        )
+
+        <span class="cov0" title="0">mux.HandleFunc(
+                "/api/page/", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                        switch r.Method </span>{
+                        case http.MethodGet:<span class="cov0" title="0">
+                                h.GetPage(w, r)</span>
+                        case http.MethodPut:<span class="cov0" title="0">
+                                middleware.Apply(h.UpdatePage, middleware.Auth(h.sso))(w, r)</span>
+                        case http.MethodDelete:<span class="cov0" title="0">
+                                middleware.Apply(h.DeletePage, middleware.Auth(h.sso))(w, r)</span>
+                        default:<span class="cov0" title="0">
+                                utils.ErrResponse(w, http.StatusMethodNotAllowed, ErrMethodNotAllowed)</span>
+                        }
+                },
+        )
+}
+
+func (h *Handler) ListPages(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "pages.ListPages.hdl"
+        s, c := time.Now(), http.StatusOK
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">res, err := h.ctrl.ListPages(ctx)
+        if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, c, res)</span>
+}
+
+func (h *Handler) GetPage(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "pages.GetPage.hdl"
+        s, c := time.Now(), http.StatusOK
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">slug := utils.ParsePageParams(r.URL.Path)
+        if slug == "" </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.String("slug", slug),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.GetPage(ctx, slug)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = http.StatusNotFound
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, c, res)</span>
+}
+
+func (h *Handler) CreatePage(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "pages.CreatePage.hdl"
+        s, c := time.Now(), http.StatusCreated
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">req := &amp;md.Page{}
+        if err := json.NewDecoder(r.Body).Decode(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := validation.ValidatePage(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        "failed to validate",
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.CreatePage(ctx, req)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrAlreadyExists) </span><span class="cov8" title="1">{
+                c = http.StatusConflict
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, c, res)</span>
+}
+
+func (h *Handler) UpdatePage(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "pages.UpdatePage.hdl"
+        s, c := time.Now(), http.StatusOK
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">slug := utils.ParsePageParams(r.URL.Path)
+        if slug == "" </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.String("path", r.URL.Path),
+                        zap.String("slug", slug),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">req := &amp;md.Page{}
+        if err := json.NewDecoder(r.Body).Decode(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := validation.ValidatePage(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        "failed to validate",
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.UpdatePage(ctx, slug, req)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = http.StatusNotFound
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.StatusResponse(w, c)</span>
+}
+
+func (h *Handler) DeletePage(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "pages.DeletePage.hdl"
+        s, c := time.Now(), http.StatusNoContent
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">slug := utils.ParsePageParams(r.URL.Path)
+        if slug == "" </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.String("path", r.URL.Path),
+                        zap.String("slug", slug),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.DeletePage(ctx, slug)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = http.StatusNotFound
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.StatusResponse(w, c)</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package http
+
+import (
+        "encoding/json"
+        "errors"
+        "github.com/JMURv/seo/internal/ctrl"
+        "github.com/JMURv/seo/internal/hdl"
+        "github.com/JMURv/seo/internal/hdl/http/middleware"
+        "github.com/JMURv/seo/internal/hdl/http/utils"
+        "github.com/JMURv/seo/internal/hdl/validation"
+        md "github.com/JMURv/seo/internal/models"
+        metrics "github.com/JMURv/seo/internal/observability/metrics/prometheus"
+        ot "github.com/opentracing/opentracing-go"
+        "go.uber.org/zap"
+        "net/http"
+        "time"
+)
+
+func RegisterSEORoutes(mux *http.ServeMux, h *Handler) <span class="cov0" title="0">{
+        mux.HandleFunc(
+                "/api/seo", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                        switch r.Method </span>{
+                        case http.MethodPost:<span class="cov0" title="0">
+                                middleware.Apply(h.CreateSEO, middleware.Auth(h.sso))(w, r)</span>
+                        default:<span class="cov0" title="0">
+                                utils.ErrResponse(w, http.StatusMethodNotAllowed, ErrMethodNotAllowed)</span>
+                        }
+                },
+        )
+
+        <span class="cov0" title="0">mux.HandleFunc(
+                "/api/seo/", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                        switch r.Method </span>{
+                        case http.MethodGet:<span class="cov0" title="0">
+                                h.GetSEO(w, r)</span>
+                        case http.MethodPut:<span class="cov0" title="0">
+                                middleware.Apply(h.UpdateSEO, middleware.Auth(h.sso))(w, r)</span>
+                        case http.MethodDelete:<span class="cov0" title="0">
+                                middleware.Apply(h.DeleteSEO, middleware.Auth(h.sso))(w, r)</span>
+                        default:<span class="cov0" title="0">
+                                utils.ErrResponse(w, http.StatusMethodNotAllowed, ErrMethodNotAllowed)</span>
+                        }
+                },
+        )
+}
+
+func (h *Handler) GetSEO(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "seo.GetItemSEO.hdl"
+        s, c := time.Now(), http.StatusOK
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">name, pk := utils.ParseURLParams(r.URL.Path)
+        if name == "" || pk == "" </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.String("path", r.URL.Path),
+                        zap.String("name", name), zap.String("pk", pk),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.GetSEO(ctx, name, pk)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = http.StatusNotFound
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, c, res)</span>
+}
+
+func (h *Handler) CreateSEO(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "seo.CreateSEO.hdl"
+        s, c := time.Now(), http.StatusCreated
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">req := &amp;md.SEO{}
+        if err := json.NewDecoder(r.Body).Decode(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := validation.ValidateSEO(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        "failed to validate",
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">res, err := h.ctrl.CreateSEO(ctx, req)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrAlreadyExists) </span><span class="cov8" title="1">{
+                c = http.StatusConflict
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.SuccessResponse(w, c, res)</span>
+}
+
+func (h *Handler) UpdateSEO(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "seo.UpdateSEO.hdl"
+        s, c := time.Now(), http.StatusOK
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">name, pk := utils.ParseURLParams(r.URL.Path)
+        if name == "" || pk == "" </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.String("path", r.URL.Path),
+                        zap.String("name", name), zap.String("pk", pk),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">req := &amp;md.SEO{}
+        if err := json.NewDecoder(r.Body).Decode(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">if err := validation.ValidateSEO(req); err != nil </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        "failed to validate",
+                        zap.String("op", op),
+                        zap.Any("req", req),
+                        zap.Error(err),
+                )
+                utils.ErrResponse(w, c, err)
+                return
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.UpdateSEO(ctx, req)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = http.StatusNotFound
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.StatusResponse(w, c)</span>
+}
+
+func (h *Handler) DeleteSEO(w http.ResponseWriter, r *http.Request) <span class="cov8" title="1">{
+        const op = "seo.DeleteSEO.hdl"
+        s, c := time.Now(), http.StatusNoContent
+        span, ctx := ot.StartSpanFromContext(r.Context(), op)
+        defer func() </span><span class="cov8" title="1">{
+                span.Finish()
+                metrics.ObserveRequest(time.Since(s), c, op)
+        }</span>()
+
+        <span class="cov8" title="1">name, pk := utils.ParseURLParams(r.URL.Path)
+        if name == "" || pk == "" </span><span class="cov8" title="1">{
+                c = http.StatusBadRequest
+                span.SetTag("error", true)
+                zap.L().Debug(
+                        hdl.ErrDecodeRequest.Error(),
+                        zap.String("op", op),
+                        zap.String("path", r.URL.Path),
+                        zap.String("name", name), zap.String("pk", pk),
+                )
+                utils.ErrResponse(w, c, hdl.ErrDecodeRequest)
+                return
+        }</span>
+
+        <span class="cov8" title="1">err := h.ctrl.DeleteSEO(ctx, name, pk)
+        if err != nil &amp;&amp; errors.Is(err, ctrl.ErrNotFound) </span><span class="cov8" title="1">{
+                c = http.StatusNotFound
+                utils.ErrResponse(w, c, err)
+                return
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                c = http.StatusInternalServerError
+                utils.ErrResponse(w, c, hdl.ErrInternal)
+                return
+        }</span>
+
+        <span class="cov8" title="1">utils.StatusResponse(w, c)</span>
+}
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package db
+
+import (
+        "database/sql"
+        "fmt"
+        conf "github.com/JMURv/seo/internal/config"
+        _ "github.com/golang-migrate/migrate/v4/source/file"
+        _ "github.com/lib/pq"
+        "go.uber.org/zap"
+)
+
+type Repository struct {
+        conn *sql.DB
+}
+
+func New(conf *conf.DBConfig) *Repository <span class="cov0" title="0">{
+        conn, err := sql.Open(
+                "postgres", fmt.Sprintf(
+                        "postgres://%s:%s@%s:%d/%s?sslmode=disable",
+                        conf.User,
+                        conf.Password,
+                        conf.Host,
+                        conf.Port,
+                        conf.Database,
+                ),
+        )
+        if err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("Failed to connect to the database", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">if err = conn.Ping(); err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("Failed to ping the database", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">if err = applyMigrations(conn, conf); err != nil </span><span class="cov0" title="0">{
+                zap.L().Fatal("Failed to apply migrations", zap.Error(err))
+        }</span>
+
+        <span class="cov0" title="0">return &amp;Repository{conn: conn}</span>
+}
+
+func (r *Repository) Close() error <span class="cov0" title="0">{
+        return r.conn.Close()
+}</span>
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package db
+
+import (
+        "database/sql"
+        "errors"
+        "fmt"
+        conf "github.com/JMURv/seo/internal/config"
+        "github.com/golang-migrate/migrate/v4"
+        "github.com/golang-migrate/migrate/v4/database/postgres"
+        _ "github.com/golang-migrate/migrate/v4/source/file"
+        "go.uber.org/zap"
+        "os"
+        "path/filepath"
+)
+
+func applyMigrations(db *sql.DB, conf *conf.DBConfig) error <span class="cov0" title="0">{
+        driver, err := postgres.WithInstance(db, &amp;postgres.Config{})
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">rootDir, err := findRootDir()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">path := filepath.ToSlash(
+                filepath.Join(rootDir, "internal", "repo", "db", "migration"),
+        )
+
+        m, err := migrate.NewWithDatabaseInstance("file://"+path, conf.Database, driver)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">if err = m.Up(); err != nil &amp;&amp; errors.Is(err, migrate.ErrNoChange) </span><span class="cov0" title="0">{
+                zap.L().Info("No migrations to apply")
+                return nil
+        }</span> else<span class="cov0" title="0"> if err != nil &amp;&amp; !errors.Is(err, migrate.ErrNoChange) </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov0" title="0">zap.L().Info("Applied migrations")
+        return nil</span>
+}
+
+func findRootDir() (string, error) <span class="cov0" title="0">{
+        dir, err := os.Getwd()
+        if err != nil </span><span class="cov0" title="0">{
+                return "", err
+        }</span>
+
+        <span class="cov0" title="0">for </span><span class="cov0" title="0">{
+                if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil </span><span class="cov0" title="0">{
+                        return dir, nil
+                }</span>
+                <span class="cov0" title="0">if dir == "/" </span><span class="cov0" title="0">{
+                        break</span>
+                }
+                <span class="cov0" title="0">dir = filepath.Dir(dir)</span>
+        }
+        <span class="cov0" title="0">return "", fmt.Errorf("go.mod not found")</span>
+}
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package db
+
+import (
+        "context"
+        "database/sql"
+        "github.com/JMURv/seo/internal/config"
+        md "github.com/JMURv/seo/internal/models"
+        "github.com/JMURv/seo/internal/repo"
+        ot "github.com/opentracing/opentracing-go"
+)
+
+func (r *Repository) ListPages(ctx context.Context) ([]*md.Page, error) <span class="cov8" title="1">{
+        const op = "pages.ListPages.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        rows, err := r.conn.QueryContext(ctx, listPage)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">res := make([]*md.Page, 0, config.DefaultSize)
+        for rows.Next() </span><span class="cov8" title="1">{
+                page := &amp;md.Page{}
+                if err = rows.Scan(&amp;page.Slug, &amp;page.Title, &amp;page.Href, &amp;page.CreatedAt, &amp;page.UpdatedAt); err != nil </span><span class="cov8" title="1">{
+                        return nil, err
+                }</span>
+                <span class="cov8" title="1">res = append(res, page)</span>
+        }
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (r *Repository) GetPage(ctx context.Context, slug string) (*md.Page, error) <span class="cov8" title="1">{
+        const op = "pages.GetPage.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res := &amp;md.Page{}
+        err := r.conn.QueryRowContext(ctx, getPageBySlug, slug).
+                Scan(&amp;res.Slug, &amp;res.Title, &amp;res.Href, &amp;res.CreatedAt, &amp;res.UpdatedAt)
+
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return nil, repo.ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (r *Repository) CreatePage(ctx context.Context, req *md.Page) (string, error) <span class="cov8" title="1">{
+        const op = "pages.CreatePage.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        var slug string
+        err := r.conn.QueryRowContext(ctx, createPage, req.Slug, req.Title, req.Href).Scan(&amp;slug)
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return "", repo.ErrAlreadyExists
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                return "", err
+        }</span>
+
+        <span class="cov8" title="1">return slug, nil</span>
+}
+
+func (r *Repository) UpdatePage(ctx context.Context, slug string, req *md.Page) error <span class="cov8" title="1">{
+        const op = "pages.UpdatePage.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res, err := r.conn.ExecContext(ctx, updatePage, req.Title, req.Href, slug)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">aff, err := res.RowsAffected()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">if aff == 0 </span><span class="cov8" title="1">{
+                return repo.ErrNotFound
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (r *Repository) DeletePage(ctx context.Context, slug string) error <span class="cov8" title="1">{
+        const op = "pages.DeletePage.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res, err := r.conn.ExecContext(ctx, deletePage, slug)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">aff, err := res.RowsAffected()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">if aff == 0 </span><span class="cov8" title="1">{
+                return repo.ErrNotFound
+        }</span>
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">package db
+
+import (
+        "context"
+        "database/sql"
+        md "github.com/JMURv/seo/internal/models"
+        "github.com/JMURv/seo/internal/repo"
+        ot "github.com/opentracing/opentracing-go"
+)
+
+func (r *Repository) GetSEO(ctx context.Context, name, pk string) (*md.SEO, error) <span class="cov8" title="1">{
+        const op = "seo.GetSEO.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res := &amp;md.SEO{}
+        err := r.conn.QueryRowContext(ctx, getSEO, name, pk).
+                Scan(
+                        &amp;res.Title,
+                        &amp;res.Description,
+                        &amp;res.Keywords,
+                        &amp;res.OGTitle,
+                        &amp;res.OGDescription,
+                        &amp;res.OGImage,
+                        &amp;res.OBJName,
+                        &amp;res.OBJPK,
+                        &amp;res.CreatedAt,
+                        &amp;res.UpdatedAt,
+                )
+
+        if err == sql.ErrNoRows </span><span class="cov8" title="1">{
+                return nil, repo.ErrNotFound
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">return res, nil</span>
+}
+
+func (r *Repository) CreateSEO(ctx context.Context, req *md.SEO) (string, string, error) <span class="cov8" title="1">{
+        const op = "seo.CreateSEO.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        var name, pk string
+        err := r.conn.QueryRowContext(
+                ctx,
+                createSEO,
+                req.Title,
+                req.Description,
+                req.Keywords,
+                req.OGTitle,
+                req.OGDescription,
+                req.OGImage,
+                req.OBJName,
+                req.OBJPK,
+        ).Scan(&amp;name, &amp;pk)
+
+        if err == sql.ErrNoRows </span><span class="cov0" title="0">{
+                return "", "", repo.ErrAlreadyExists
+        }</span> else<span class="cov8" title="1"> if err != nil </span><span class="cov8" title="1">{
+                return "", "", err
+        }</span>
+
+        <span class="cov8" title="1">return name, pk, nil</span>
+}
+
+func (r *Repository) UpdateSEO(ctx context.Context, req *md.SEO) error <span class="cov8" title="1">{
+        const op = "seo.UpdateSEO.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res, err := r.conn.ExecContext(
+                ctx,
+                updateSEO,
+                req.Title,
+                req.Description,
+                req.Keywords,
+                req.OGTitle,
+                req.OGDescription,
+                req.OGImage,
+                req.OBJName,
+                req.OBJPK,
+                req.OBJName,
+                req.OBJPK,
+        )
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">aff, err := res.RowsAffected()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">if aff == 0 </span><span class="cov8" title="1">{
+                return repo.ErrNotFound
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (r *Repository) DeleteSEO(ctx context.Context, name, pk string) error <span class="cov8" title="1">{
+        const op = "seo.DeleteSEO.repo"
+        span, ctx := ot.StartSpanFromContext(ctx, op)
+        defer span.Finish()
+
+        res, err := r.conn.ExecContext(ctx, deleteSEO, name, pk)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">aff, err := res.RowsAffected()
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">if aff == 0 </span><span class="cov8" title="1">{
+                return repo.ErrNotFound
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
